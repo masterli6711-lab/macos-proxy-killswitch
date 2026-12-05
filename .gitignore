@@ -1,0 +1,9 @@
+# Sensitive local config & runtime logs
+config.json
+watchdog.log
+*.log
+
+# Python & macOS artifacts
+__pycache__/
+*.pyc
+.DS_Store

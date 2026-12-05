@@ -1,0 +1,28 @@
+{
+  "listen_host": "127.0.0.1",
+  "listen_port": 18888,
+
+  "front_proxy": {
+    "type": "socks5",
+    "host": "127.0.0.1",
+    "port": 1082,
+    "username": "",
+    "password": ""
+  },
+
+  "residential_proxy": {
+    "host": "YOUR_RESIDENTIAL_IP",
+    "port": 12345,
+    "username": "YOUR_USERNAME",
+    "password": "YOUR_PASSWORD"
+  },
+
+  "killswitch": {
+    "expected_exit_ip": "",
+    "check_interval_sec": 15,
+    "connect_timeout_sec": 12,
+    "max_consecutive_failures": 2,
+    "auto_recover": true,
+    "macos_notifications": true
+  }
+}
