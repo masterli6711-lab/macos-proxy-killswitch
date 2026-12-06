@@ -6,65 +6,26 @@
 
 ---
 
-## 模式一：零改动看门狗断线保护（`watchdog_killswitch.py`）
+## 模式一：看门狗断线保护 + 本地网页设置面板（`watchdog_killswitch.py` v2.0）
 
-**不修改小火箭、指纹浏览器或 macOS 防火墙的任何配置**，后台常驻监控：
+**不修改小火箭或 macOS 防火墙**，后台常驻监控，并自带本地设置界面 **`http://127.0.0.1:18899`**（仅监听本机 `127.0.0.1`）：
 
-1. **0.25 秒高速检测**：监控小火箭隧道进程（`MacPacketTunnel`）与默认路由（`utun*`），一旦断线立刻终止指纹浏览器窗口进程（保留 AdsPower 主控制台）并弹出 macOS 系统通知。
-2. **2 秒出口 IP 防漂移**：仅在指纹浏览器窗口打开时每 2 秒校验公网出口 IP，若切错节点或静默断流立刻熔断；浏览器关闭时自动停止轮询，不浪费住宅 IP 流量。
-3. **自动清理上次标签页**：浏览器关闭或被强杀后，自动清理 Chromium 会话恢复缓存（`Default/Sessions/`）并重置 `exit_type`，下次打开始终为默认新标签页（**保留 Cookie 与登录状态**）。
+* **网页可视化配置**：总开关、小火箭隧道检测、出口 IP 校验方式（关闭 / 系统网络 / **通过住宅 SOCKS5**）、锁定出口 IP、一键测试连接、自动清理上次标签页、系统通知、开机自启开关，以及实时状态与日志查看。
+* **0.25 秒高速隧道检测**：监控小火箭隧道进程（`MacPacketTunnel`）与默认路由（`utun*`），断线即触发保护。
+* **按需出口 IP 防漂移**：仅在指纹浏览器窗口打开时轮询出口 IP，浏览器关闭时暂停轮询，不浪费住宅 IP 流量；支持直接通过住宅 SOCKS5 探测（与指纹浏览器走同一条代理链路）。
+* **自动清理上次标签页**：浏览器关闭或被强杀后，自动清理 Chromium 会话恢复缓存（`Default/Sessions/`）并重置 `exit_type`，下次打开始终为默认新标签页（**保留 Cookie 与登录状态**）。
 
 ### 快速使用
 ```bash
-# 自动锁定当前出口 IP 并启动监控
-python3 watchdog_killswitch.py
+# 启动并自动在浏览器打开设置页面 http://127.0.0.1:18899
+python3 watchdog_killswitch.py --open
 
-# 或显式指定要锁定的住宅 IP
-python3 watchdog_killswitch.py --ip 1.2.3.4
-
-# 单次自检
-python3 watchdog_killswitch.py --ip 1.2.3.4 --once
+# 或单次命令行状态检查
+python3 watchdog_killswitch.py --once
 ```
+启动后，也可以随时双击 `open_settings.command` 打开设置页面；在页面底部可直接开关「开机自启」（自动管理 `~/Library/LaunchAgents/com.user.proxy-killswitch.plist`）。
 
-### 配置 macOS 开机自启（LaunchAgent）
-将下面的模板保存为 `~/Library/LaunchAgents/com.user.proxy-killswitch.plist`（替换路径与 IP）：
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>com.user.proxy-killswitch</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>/usr/bin/python3</string>
-        <string>/path/to/watchdog_killswitch.py</string>
-        <string>--ip</string>
-        <string>YOUR_RESIDENTIAL_IP</string>
-    </array>
-    <key>RunAtLoad</key>
-    <true/>
-    <key>KeepAlive</key>
-    <true/>
-    <key>ThrottleInterval</key>
-    <integer>5</integer>
-    <key>StandardOutPath</key>
-    <string>/path/to/watchdog.log</string>
-    <key>StandardErrorPath</key>
-    <string>/path/to/watchdog.log</string>
-</dict>
-</plist>
-```
-
-加载与停止：
-```bash
-# 启动
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.user.proxy-killswitch.plist
-
-# 停止
-launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.user.proxy-killswitch.plist
-```
+所有本地设置保存在 `settings.json`（权限 `600`，已在 `.gitignore` 中忽略）。
 
 ---
 
@@ -98,4 +59,5 @@ python3 killswitch_proxy.py
 ---
 
 ## 隐私与安全提示
-- `config.json` 与 `*.log` 已加入 `.gitignore`，切勿将包含真实住宅 IP、代理账密或本地日志的文件提交到公开仓库。
+- `settings.json`、`config.json` 与 `*.log` 均已加入 `.gitignore`，切勿将包含真实住宅 IP、代理账密或本地日志的文件提交到公开仓库。
+- 设置页面仅绑定 `127.0.0.1`，并校验 `Host` / `Origin` 与 JSON 请求头以防跨站及 DNS 重绑定攻击；密码保存后接口仅返回脱敏状态。

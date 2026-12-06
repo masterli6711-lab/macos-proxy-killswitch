@@ -1,5 +1,6 @@
 # Sensitive local config & runtime logs
 config.json
+settings.json
 watchdog.log
 *.log
 

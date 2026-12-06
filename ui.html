@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>断线保护 · 设置</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --line: #2a2f3a;
+    --text: #e6e8ee; --muted: #8b93a7; --accent: #3b82f6; --ok: #22c55e;
+    --bad: #ef4444; --warn: #f59e0b; --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 20px 110px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 600; }
+  .ver { color: var(--muted); font-size: 12px; margin-left: 8px; font-weight: 400; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }
+  .card .desc { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+
+  .hero { display: flex; align-items: center; gap: 16px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; background: var(--muted); }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 6px rgba(34,197,94,.15); }
+  .dot.bad { background: var(--bad); box-shadow: 0 0 0 6px rgba(239,68,68,.18); animation: pulse 1.2s infinite; }
+  .dot.idle { background: var(--muted); }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(239,68,68,.05); } }
+  .hero .title { font-size: 18px; font-weight: 600; }
+  .hero .sub { color: var(--muted); font-size: 13px; }
+  .hero .grow { flex: 1; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .cell { background: var(--panel2); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  .cell .k { color: var(--muted); font-size: 12px; }
+  .cell .v { font-size: 14px; font-weight: 500; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .v.good { color: var(--ok); } .v.bad { color: var(--bad); } .v.warn { color: var(--warn); }
+
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: none; }
+  .row .label { font-weight: 500; }
+  .row .hint { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .row .ctl { flex: none; }
+
+  .fields { display: grid; grid-template-columns: 2fr 1fr; gap: 10px 12px; }
+  .fields.two { grid-template-columns: 1fr 1fr; }
+  .fields.three { grid-template-columns: 1fr 1fr 1fr; }
+  label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); }
+  input[type=text], input[type=number], input[type=password] {
+    background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 8px; padding: 8px 10px; font: inherit; outline: none; width: 100%;
+  }
+  input:focus { border-color: var(--accent); }
+
+  .seg { display: inline-flex; background: var(--panel2); border-radius: 9px; padding: 3px; gap: 2px; margin-bottom: 14px; }
+  .seg button { background: transparent; border: 0; color: var(--muted); padding: 7px 14px; border-radius: 7px; font: inherit; cursor: pointer; }
+  .seg button.on { background: var(--accent); color: #fff; }
+
+  .btn { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font: inherit; cursor: pointer; }
+  .btn:hover { border-color: #3a4150; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.small { padding: 6px 10px; font-size: 12.5px; }
+  .inline { display: flex; gap: 8px; align-items: end; }
+  .inline > label { flex: 1; }
+
+  .result { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; display: none; }
+  .result.show { display: block; }
+  .result.ok { background: rgba(34,197,94,.1); color: #86efac; }
+  .result.bad { background: rgba(239,68,68,.1); color: #fca5a5; }
+  .result.warn { background: rgba(245,158,11,.1); color: #fcd34d; }
+
+  .switch { position: relative; width: 44px; height: 26px; display: inline-block; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: #3a3f4b; border-radius: 26px; transition: .2s; cursor: pointer; }
+  .switch span::before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::before { transform: translateX(18px); }
+
+  pre.logs { background: #0b0d11; border-radius: 8px; padding: 10px 12px; height: 240px; overflow: auto; margin: 0;
+    font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; color: #b8bfcc; white-space: pre-wrap; word-break: break-all; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(15,17,21,.92); backdrop-filter: blur(8px); border-top: 1px solid var(--line); }
+  .bar .in { max-width: 880px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 12px; }
+  .bar .msg { flex: 1; color: var(--muted); font-size: 13px; }
+  .bar .msg.dirty { color: var(--warn); } .bar .msg.err { color: var(--bad); } .bar .msg.ok { color: var(--ok); }
+  .hidden { display: none !important; }
+  .offline { background: rgba(239,68,68,.12); color: #fca5a5; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; }
+  @media (max-width: 640px) { .grid, .fields, .fields.two, .fields.three { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>断线保护<span class="ver" id="ver"></span></h1>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="color:var(--muted);font-size:13px">总开关</span>
+      <label class="switch"><input type="checkbox" id="enabled"><span></span></label>
+    </div>
+  </header>
+
+  <div class="offline hidden" id="offline">无法连接后台服务，请确认断线保护正在运行。</div>
+
+  <!-- 状态 -->
+  <div class="card">
+    <div class="hero">
+      <div class="dot idle" id="dot"></div>
+      <div class="grow">
+        <div class="title" id="st_title">正在读取…</div>
+        <div class="sub" id="st_sub"></div>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="cell"><div class="k">小火箭隧道</div><div class="v" id="c_tunnel">—</div></div>
+      <div class="cell"><div class="k">默认网卡</div><div class="v" id="c_iface">—</div></div>
+      <div class="cell"><div class="k">指纹浏览器</div><div class="v" id="c_browser">—</div></div>
+      <div class="cell"><div class="k">最近检测到的出口 IP</div><div class="v" id="c_ip">—</div></div>
+      <div class="cell"><div class="k">锁定的出口 IP</div><div class="v" id="c_expected">—</div></div>
+      <div class="cell"><div class="k">最近检测</div><div class="v" id="c_checked">—</div></div>
+    </div>
+  </div>
+
+  <!-- 出口 IP 校验 -->
+  <div class="card">
+    <h2>出口 IP 校验</h2>
+    <p class="desc">指纹浏览器打开时，定期检查出口 IP 是不是你的住宅 IP。浏览器里直接填了住宅 SOCKS5 的话，选「通过住宅 SOCKS5」。</p>
+    <div class="seg" id="mode">
+      <button data-v="off">关闭</button>
+      <button data-v="system">系统网络</button>
+      <button data-v="socks5">通过住宅 SOCKS5</button>
+    </div>
+
+    <div id="socks_box">
+      <div class="fields">
+        <label class="f">主机<input type="text" id="s5_host" placeholder="例如 198.51.100.7" autocomplete="off"></label>
+        <label class="f">端口<input type="number" id="s5_port" min="1" max="65535" placeholder="15001"></label>
+      </div>
+      <div class="fields two" style="margin-top:10px">
+        <label class="f">账号<input type="text" id="s5_user" autocomplete="off" placeholder="没有可留空"></label>
+        <label class="f">密码<input type="password" id="s5_pass" autocomplete="new-password" placeholder="没有可留空"></label>
+      </div>
+    </div>
+
+    <div id="exp_box" style="margin-top:12px">
+      <div class="inline">
+        <label class="f">锁定的出口 IP（留空表示只检查连通性，不比对 IP）<input type="text" id="expected" placeholder="例如 198.51.100.7" autocomplete="off"></label>
+        <button class="btn" id="btn_test">测试连接</button>
+        <button class="btn hidden" id="btn_use">锁定这个 IP</button>
+      </div>
+      <div class="result" id="test_result"></div>
+    </div>
+  </div>
+
+  <!-- 保护规则 -->
+  <div class="card">
+    <h2>保护规则</h2>
+    <p class="desc">发现异常时怎么处理。</p>
+    <div class="row">
+      <div><div class="label">检查小火箭隧道</div><div class="hint">小火箭退出或默认路由离开 VPN 时触发保护。指纹浏览器直接填住宅代理的话，关掉也安全。</div></div>
+      <label class="switch ctl"><input type="checkbox" id="require_tunnel"><span></span></label>
+    </div>
+    <div class="row">
+      <div><div class="label">触发时关闭指纹浏览器</div><div class="hint">关掉后只发通知，不关闭浏览器。</div></div>
+      <label class="switch ctl"><input type="checkbox" id="kill_browser"><span></span></label>
+    </div>
+    <div class="fields three" style="margin-top:8px">
+      <label class="f">浏览器进程名<input type="text" id="target_pattern" placeholder="SunBrowser.app"></label>
+      <label class="f">隧道检查间隔（秒）<input type="number" id="fast_interval" step="0.05" min="0.1" max="5"></label>
+      <label class="f">IP 检测间隔（秒）<input type="number" id="ip_interval" step="0.5" min="1" max="300"></label>
+    </div>
+    <div class="fields three" style="margin-top:10px">
+      <label class="f">连续失败几次才触发<input type="number" id="max_ip_failures" min="1" max="20"></label>
+    </div>
+  </div>
+
+  <!-- 其他 -->
+  <div class="card">
+    <h2>其他</h2>
+    <div class="row">
+      <div><div class="label">关闭浏览器后清除上次的标签页</div><div class="hint">下次打开是默认标签页，登录状态和 Cookie 保留。</div></div>
+      <label class="switch ctl"><input type="checkbox" id="clear_tabs_on_close"><span></span></label>
+    </div>
+    <div class="row">
+      <div><div class="label">系统通知</div><div class="hint">触发和恢复时弹出 macOS 通知。</div></div>
+      <label class="switch ctl"><input type="checkbox" id="notifications"><span></span></label>
+    </div>
+    <div class="row">
+      <div><div class="label">开机自启</div><div class="hint">立即生效。关闭后本次开机内仍继续运行，下次开机不再自动启动。</div></div>
+      <label class="switch ctl"><input type="checkbox" id="autostart"><span></span></label>
+    </div>
+  </div>
+
+  <!-- 日志 -->
+  <div class="card">
+    <h2>运行日志</h2>
+    <p class="desc">最近 150 条。</p>
+    <pre class="logs" id="logs"></pre>
+  </div>
+</div>
+
+<div class="bar"><div class="in">
+  <div class="msg" id="msg">没有未保存的修改</div>
+  <button class="btn" id="btn_reset">放弃修改</button>
+  <button class="btn primary" id="btn_save">保存设置</button>
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let state = null, loaded = false, dirty = false, mode = "off", passwordSet = false, detectedIp = null;
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+  };
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+
+function setMsg(text, cls) { const m = $("msg"); m.textContent = text; m.className = "msg " + (cls || ""); }
+function markDirty() { dirty = true; setMsg("有未保存的修改", "dirty"); }
+
+function setMode(v) {
+  mode = v;
+  document.querySelectorAll("#mode button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $("socks_box").classList.toggle("hidden", v !== "socks5");
+  $("exp_box").classList.toggle("hidden", v === "off");
+}
+
+function fillForm(s) {
+  setMode(s.ip_check_mode);
+  $("s5_host").value = s.socks5.host || "";
+  $("s5_port").value = s.socks5.port || "";
+  $("s5_user").value = s.socks5.username || "";
+  $("s5_pass").value = "";
+  passwordSet = !!s.socks5.password_set;
+  $("s5_pass").placeholder = passwordSet ? "已保存（留空表示不修改）" : "没有可留空";
+  $("expected").value = s.expected_exit_ip || "";
+  for (const k of ["require_tunnel", "kill_browser", "clear_tabs_on_close", "notifications"]) $(k).checked = !!s[k];
+  for (const k of ["target_pattern", "fast_interval", "ip_interval", "max_ip_failures"]) $(k).value = s[k];
+  dirty = false; setMsg("没有未保存的修改");
+}
+
+function readForm() {
+  const sk = {
+    host: $("s5_host").value.trim(),
+    port: parseInt($("s5_port").value || "0", 10),
+    username: $("s5_user").value,
+  };
+  if ($("s5_pass").value) sk.password = $("s5_pass").value;
+  return {
+    ip_check_mode: mode,
+    socks5: sk,
+    expected_exit_ip: $("expected").value.trim(),
+    require_tunnel: $("require_tunnel").checked,
+    kill_browser: $("kill_browser").checked,
+    clear_tabs_on_close: $("clear_tabs_on_close").checked,
+    notifications: $("notifications").checked,
+    target_pattern: $("target_pattern").value.trim(),
+    fast_interval: parseFloat($("fast_interval").value),
+    ip_interval: parseFloat($("ip_interval").value),
+    max_ip_failures: parseInt($("max_ip_failures").value, 10),
+  };
+}
+
+function ago(ts, now) {
+  if (!ts) return "—";
+  const d = Math.max(0, Math.round(now - ts));
+  if (d < 60) return d + " 秒前";
+  if (d < 3600) return Math.round(d / 60) + " 分钟前";
+  return Math.round(d / 3600) + " 小时前";
+}
+
+function setCell(id, text, cls) { const el = $(id); el.textContent = text; el.className = "v " + (cls || ""); el.title = text; }
+
+function render(st) {
+  state = st;
+  const s = st.settings;
+  $("ver").textContent = "v" + st.version;
+  $("enabled").checked = s.enabled;
+  $("autostart").checked = st.autostart;
+
+  const dot = $("dot");
+  if (st.status === "paused") {
+    dot.className = "dot idle"; $("st_title").textContent = "已暂停";
+    $("st_sub").textContent = "总开关已关闭，当前不做任何检查。";
+  } else if (st.status === "tripped") {
+    dot.className = "dot bad"; $("st_title").textContent = "已触发保护";
+    $("st_sub").textContent = st.trip_reason + "（" + ago(st.trip_at, st.now) + "）";
+  } else {
+    dot.className = "dot ok"; $("st_title").textContent = "保护中";
+    const parts = [];
+    if (s.require_tunnel) parts.push("监控小火箭隧道");
+    if (s.ip_check_mode === "socks5") parts.push("通过住宅 SOCKS5 校验出口 IP");
+    else if (s.ip_check_mode === "system") parts.push("通过系统网络校验出口 IP");
+    else parts.push("未开启出口 IP 校验");
+    if (s.ip_check_mode !== "off" && !st.browser_running) parts.push("浏览器未打开，IP 检测暂停");
+    $("st_sub").textContent = parts.join(" · ");
+  }
+
+  setCell("c_tunnel", st.tunnel_alive == null ? "—" : (st.tunnel_alive ? "运行中" : "未运行"),
+          st.tunnel_alive ? "good" : (s.require_tunnel ? "bad" : "warn"));
+  const ifOk = st.default_iface && st.default_iface.startsWith("utun");
+  setCell("c_iface", st.default_iface || "无", ifOk ? "good" : (s.require_tunnel ? "bad" : "warn"));
+  setCell("c_browser", st.browser_running ? "已打开" : "未打开", st.browser_running ? "good" : "");
+
+  if (st.last_ip) {
+    const match = s.expected_exit_ip ? st.last_ip === s.expected_exit_ip : null;
+    setCell("c_ip", st.last_ip + (match === false ? "（不一致）" : ""), match === false ? "bad" : (match ? "good" : ""));
+  } else setCell("c_ip", "—");
+  setCell("c_expected", s.expected_exit_ip || "未锁定", s.expected_exit_ip ? "" : "warn");
+  if (st.last_ip_error) setCell("c_checked", "失败：" + st.last_ip_error, "bad");
+  else setCell("c_checked", ago(st.last_ip_at, st.now));
+
+  const lg = $("logs");
+  const atBottom = lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 20;
+  lg.textContent = st.logs.join("\n");
+  if (atBottom) lg.scrollTop = lg.scrollHeight;
+
+  if (!loaded) { fillForm(s); loaded = true; }
+}
+
+async function refresh() {
+  try { render(await api("/api/state")); $("offline").classList.add("hidden"); }
+  catch (e) { $("offline").classList.remove("hidden"); }
+}
+
+function showResult(text, cls) { const r = $("test_result"); r.textContent = text; r.className = "result show " + cls; }
+
+$("btn_test").onclick = async () => {
+  const btn = $("btn_test"); btn.disabled = true; btn.textContent = "测试中…";
+  $("btn_use").classList.add("hidden");
+  try {
+    const r = await api("/api/test", readForm());
+    if (r.ok) {
+      detectedIp = r.ip;
+      if (r.matches === false) showResult(`连接成功，但出口 IP 是 ${r.ip}，和锁定的 ${r.expected} 不一致（${r.ms} ms）`, "warn");
+      else if (r.matches === true) showResult(`连接成功，出口 IP ${r.ip} 与锁定一致（${r.ms} ms）`, "ok");
+      else showResult(`连接成功，出口 IP：${r.ip}（${r.ms} ms）。可以点「锁定这个 IP」。`, "ok");
+      if (r.ip !== $("expected").value.trim()) $("btn_use").classList.remove("hidden");
+    } else showResult(`连接失败：${r.error}（${r.ms} ms）`, "bad");
+  } catch (e) { showResult("测试失败：" + e.message, "bad"); }
+  btn.disabled = false; btn.textContent = "测试连接";
+};
+
+$("btn_use").onclick = () => {
+  if (!detectedIp) return;
+  $("expected").value = detectedIp; $("btn_use").classList.add("hidden"); markDirty();
+};
+
+$("btn_save").onclick = async () => {
+  const btn = $("btn_save"); btn.disabled = true;
+  try {
+    const r = await api("/api/settings", readForm());
+    fillForm(r.settings); setMsg("已保存，立即生效", "ok");
+    refresh();
+  } catch (e) { setMsg("保存失败：" + e.message, "err"); }
+  btn.disabled = false;
+};
+
+$("btn_reset").onclick = () => { if (state) fillForm(state.settings); };
+
+$("enabled").onchange = async (ev) => {
+  try { await api("/api/settings", { enabled: ev.target.checked }); refresh(); }
+  catch (e) { ev.target.checked = !ev.target.checked; setMsg("切换失败：" + e.message, "err"); }
+};
+
+$("autostart").onchange = async (ev) => {
+  try { await api("/api/autostart", { enabled: ev.target.checked }); refresh(); }
+  catch (e) { ev.target.checked = !ev.target.checked; setMsg("切换失败：" + e.message, "err"); }
+};
+
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => { setMode(b.dataset.v); markDirty(); });
+document.querySelectorAll("input").forEach(el => {
+  if (["enabled", "autostart"].includes(el.id)) return;
+  el.addEventListener("input", markDirty);
+  el.addEventListener("change", markDirty);
+});
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>
